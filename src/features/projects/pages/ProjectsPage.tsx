@@ -3,7 +3,6 @@ import {
   CalendarClock,
   CheckCircle2,
   CircleDot,
-  Eye,
   FolderKanban,
   List,
   Pencil,
@@ -137,8 +136,9 @@ function ProjectBoardCard({
     <div
       role="button"
       tabIndex={0}
-      aria-label={`Abrir ${proyecto.nombre}`}
-      onClick={() => onOpen(proyecto)}
+      aria-label={`Doble clic para ver el detalle de ${proyecto.nombre}`}
+      title="Doble clic para ver el detalle"
+      onDoubleClick={() => onOpen(proyecto)}
       onKeyDown={(event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault()
@@ -199,6 +199,7 @@ function ProjectBoardCard({
               event.stopPropagation()
               onEdit(proyecto)
             }}
+            onDoubleClick={(event) => event.stopPropagation()}
             className="h-8 rounded-xl px-2.5 text-[11px] font-semibold"
           >
             <Pencil aria-hidden="true" className="size-3.5" />
@@ -543,15 +544,9 @@ function ProjectsPage() {
     setIsFormOpen(true)
   }
 
-  const handleOpenCard = (proyecto: Proyecto) => {
-    if (proyecto.activo) {
-      setSelectedProjectId(proyecto.id)
-      setIsDetailOpen(true)
-      return
-    }
-    if (puedeEditar) {
-      abrirEditar(proyecto)
-    }
+  const abrirDetalle = (proyecto: Proyecto) => {
+    setSelectedProjectId(proyecto.id)
+    setIsDetailOpen(true)
   }
 
   const validar = (): boolean => {
@@ -663,6 +658,8 @@ function ProjectsPage() {
     try {
       await actualizarProyecto(proyecto.id, { activo: true })
       toast.success("Proyecto reactivado correctamente.")
+      setIsDetailOpen(false)
+      setSelectedProjectId(null)
       recargar()
     } catch (err) {
       if (err instanceof ProyectoApiError && err.status === 403) {
@@ -672,6 +669,14 @@ function ProjectsPage() {
     } finally {
       setReactivandoId(null)
     }
+  }
+
+  const handleDetailEdit = (proyecto: Proyecto) => {
+    if (!proyecto.activo) {
+      void handleReactivar(proyecto)
+      return
+    }
+    abrirEditar(proyecto)
   }
 
   const columns: DataTableColumn<Proyecto>[] = [
@@ -754,24 +759,12 @@ function ProjectsPage() {
       header: "",
       cellClassName: "border-b border-border/70 px-4 py-3 text-right",
       render: (proyecto) => (
-        <div className="flex items-center justify-end gap-1.5">
+        <div
+          className="flex items-center justify-end gap-1.5"
+          onDoubleClick={(event) => event.stopPropagation()}
+        >
           {proyecto.activo ? (
             <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                title="Ver detalle"
-                aria-label={`Ver ${proyecto.nombre}`}
-                onClick={(event) => {
-                  event.stopPropagation()
-                  setSelectedProjectId(proyecto.id)
-                  setIsDetailOpen(true)
-                }}
-                className="h-8 rounded-xl px-2.5 text-[11px] font-semibold"
-              >
-                <Eye aria-hidden="true" className="size-3.5" />
-              </Button>
               {puedeEditar && (
                 <Button
                   type="button"
@@ -946,14 +939,7 @@ function ProjectsPage() {
               itemsPerPage={ITEMS_PER_PAGE}
               onPageChange={setCurrentPage}
               onRowClick={(proyecto) => setSelectedProjectId(proyecto.id)}
-              onRowDoubleClick={(proyecto) => {
-                if (proyecto.activo) {
-                  setSelectedProjectId(proyecto.id)
-                  setIsDetailOpen(true)
-                } else if (puedeEditar) {
-                  abrirEditar(proyecto)
-                }
-              }}
+              onRowDoubleClick={abrirDetalle}
               selectedRowKey={selectedProjectId}
               emptyMessage={
                 loading
@@ -974,7 +960,7 @@ function ProjectsPage() {
               loading={loading}
               selectedId={selectedProjectId}
               puedeEditar={puedeEditar}
-              onOpen={handleOpenCard}
+              onOpen={abrirDetalle}
               onEdit={abrirEditar}
             />
           </TabsContent>
@@ -987,7 +973,7 @@ function ProjectsPage() {
         usuarios={usuarios}
         puedeEditar={puedeEditar}
         onOpenChange={setIsDetailOpen}
-        onEdit={abrirEditar}
+        onEdit={handleDetailEdit}
         onProjectChanged={recargar}
       />
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { FolderKanban, Pencil } from "lucide-react"
+import { FolderKanban, Pencil, RotateCcw } from "lucide-react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -7,6 +7,7 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
@@ -93,17 +94,18 @@ export function ProjectDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[min(92vh,880px)] w-[min(96vw,1600px)] max-w-none flex-col gap-0 overflow-hidden rounded-[28px] border border-border/70 bg-background p-0 sm:max-w-none">
-        <DialogHeader className="shrink-0 border-b border-border/80 px-5 pb-4 pt-5 sm:px-6">
+      <DialogContent className="flex h-[min(92vh,880px)] max-h-[min(92vh,880px)] w-[min(96vw,1600px)] max-w-none flex-col gap-0 overflow-hidden rounded-[28px] border border-white/50 bg-[radial-gradient(circle_at_top_left,_rgba(123,64,163,0.22),transparent_32%),radial-gradient(circle_at_top_right,_rgba(6,182,212,0.18),transparent_30%),linear-gradient(135deg,_rgba(255,255,255,0.96),_rgba(245,237,255,0.9),_rgba(233,248,255,0.88))] p-0 shadow-[0_30px_90px_rgba(91,36,128,0.18)] backdrop-blur-xl dark:border-white/10 dark:bg-[radial-gradient(circle_at_top_left,_rgba(123,64,163,0.28),transparent_32%),radial-gradient(circle_at_top_right,_rgba(6,182,212,0.2),transparent_30%),linear-gradient(135deg,_rgba(17,11,28,0.97),_rgba(15,23,42,0.97),_rgba(17,24,39,0.95))] sm:max-w-none">
+        <DialogHeader className="relative shrink-0 overflow-hidden border-b border-border/80 px-5 pb-4 pt-5 sm:px-6">
+          <div className="absolute inset-x-0 top-0 h-1 bg-[linear-gradient(90deg,var(--primary-600),var(--primary-500),var(--secondary-500))]" />
           <div className="flex flex-wrap items-start gap-3">
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <FolderKanban aria-hidden="true" className="size-5" />
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,var(--primary-600),var(--primary-500))] text-white shadow-[0_12px_24px_rgba(109,40,217,0.28)]">
+              <FolderKanban aria-hidden="true" className="size-6" />
             </div>
             <div className="min-w-0 flex-1">
-              <DialogTitle className="truncate text-lg font-semibold tracking-tight text-foreground sm:text-xl">
+              <DialogTitle className="truncate text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                 {proyecto ? proyecto.nombre : "Detalle del proyecto"}
               </DialogTitle>
-              <DialogDescription className="mt-1 flex flex-wrap items-center gap-2 text-xs">
+              <DialogDescription className="mt-1 flex flex-wrap items-center gap-2 text-sm leading-6 text-muted-foreground">
                 {proyecto ? (
                   <>
                     <span className="font-mono">{proyecto.codigo}</span>
@@ -118,18 +120,6 @@ export function ProjectDetailDialog({
                 )}
               </DialogDescription>
             </div>
-            {proyecto && puedeEditar ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => onEdit(proyecto)}
-                className="h-9 rounded-xl px-3 text-xs font-semibold"
-              >
-                <Pencil aria-hidden="true" className="size-3.5" />
-                Editar
-              </Button>
-            ) : null}
           </div>
         </DialogHeader>
 
@@ -225,6 +215,33 @@ export function ProjectDetailDialog({
             </div>
           </Tabs>
         ) : null}
+
+        <DialogFooter className="m-0 shrink-0 rounded-none border-t border-border/80 bg-transparent p-0">
+          <div className="flex w-full justify-end gap-2 px-5 py-4 sm:px-6">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => onOpenChange(false)}
+              className="h-9 rounded-xl border border-white/70 bg-white/70 px-3 text-xs font-semibold shadow-sm hover:bg-white/90 dark:border-white/10 dark:bg-slate-900/60 dark:hover:bg-slate-900/80"
+            >
+              Cerrar
+            </Button>
+            {proyecto && (!proyecto.activo || puedeEditar) ? (
+              <Button
+                type="button"
+                onClick={() => onEdit(proyecto)}
+                className="h-9 rounded-xl bg-[linear-gradient(135deg,var(--primary-600),var(--primary-500))] px-3 text-xs font-semibold text-white shadow-[0_12px_24px_rgba(109,40,217,0.28)] hover:brightness-110"
+              >
+                {proyecto.activo ? (
+                  <Pencil aria-hidden="true" className="size-3.5" />
+                ) : (
+                  <RotateCcw aria-hidden="true" className="size-3.5" />
+                )}
+                {proyecto.activo ? "Editar" : "Reactivar"}
+              </Button>
+            ) : null}
+          </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
