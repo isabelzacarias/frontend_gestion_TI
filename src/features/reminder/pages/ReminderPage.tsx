@@ -397,27 +397,16 @@ function ReminderPage() {
         const completado = recordatorio.completado
         return (
           <div className="flex items-start gap-3">
-            <button
-              type="button"
-              title={completado ? "Reabrir recordatorio" : "Completar recordatorio"}
-              aria-label={
-                completado
-                  ? `Reabrir ${recordatorio.titulo}`
-                  : `Completar ${recordatorio.titulo}`
-              }
-              disabled={isSaving}
-              onClick={(event) => {
-                event.stopPropagation()
-                void handleToggleCompletado(recordatorio)
-              }}
-              className="mt-0.5 shrink-0 text-muted-foreground transition-colors hover:text-primary disabled:cursor-not-allowed disabled:opacity-50"
+            <span
+              className="mt-0.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
             >
               {completado ? (
-                <CheckCircle2 aria-hidden="true" className="size-4 text-emerald-500" />
+                <CheckCircle2 className="size-4 text-emerald-500" />
               ) : (
-                <Circle aria-hidden="true" className="size-4" />
+                <Circle className="size-4" />
               )}
-            </button>
+            </span>
             <div className="min-w-0">
               <p
                 className={`truncate text-xs font-semibold ${

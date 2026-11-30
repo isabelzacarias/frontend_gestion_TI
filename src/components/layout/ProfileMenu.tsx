@@ -36,7 +36,7 @@ function ProfileMenu({ collapsed, onLogout }: ProfileMenuProps) {
             type="button"
             aria-label="Menú de usuario"
             title={`${usuario.nombre} (${usuario.email})`}
-            className="mx-auto flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+            className="mx-auto flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-white/60 outline-none"
           >
             {inicial}
           </button>
@@ -44,12 +44,10 @@ function ProfileMenu({ collapsed, onLogout }: ProfileMenuProps) {
           <button
             type="button"
             aria-label="Abrir menú de usuario"
-            className="w-full truncate rounded-lg px-3 py-1.5 text-left transition-colors hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+            className="w-full truncate rounded-lg px-3 py-1.5 text-left text-white transition-colors hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/60 outline-none"
           >
             <p className="truncate text-sm font-medium">{usuario.nombre}</p>
-            <p className="truncate text-xs text-sidebar-foreground/70">
-              {usuario.email}
-            </p>
+            <p className="truncate text-xs text-white/70">{usuario.email}</p>
           </button>
         )}
       </DropdownMenuTrigger>

@@ -290,6 +290,7 @@ function MaintenancePage() {
   }
 
   const handleOpenEditDialog = (order: MaintenanceOrder) => {
+    if (order.estado === "CANCELADO") return
     setSelectedOrderId(order.id)
     setDraft(toFormDraft(order))
     setIsDetailDialogOpen(false)
@@ -478,20 +479,22 @@ function MaintenancePage() {
             <Ban aria-hidden="true" className="size-3.5" />
           </Button>
         )}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          title="Evidencias"
-          aria-label={`Evidencias de la orden ${order.folio}`}
-          className="h-8 rounded-xl px-2.5 text-[11px] font-semibold"
-          onClick={(event) => {
-            event.stopPropagation()
-            setAdjuntosTarget(order)
-          }}
-        >
-          <Paperclip aria-hidden="true" className="size-3.5" />
-        </Button>
+        {order.estado !== "CANCELADO" && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            title="Evidencias"
+            aria-label={`Evidencias de la orden ${order.folio}`}
+            className="h-8 rounded-xl px-2.5 text-[11px] font-semibold"
+            onClick={(event) => {
+              event.stopPropagation()
+              setAdjuntosTarget(order)
+            }}
+          >
+            <Paperclip aria-hidden="true" className="size-3.5" />
+          </Button>
+        )}
       </div>
     )
   }
@@ -797,7 +800,11 @@ function MaintenancePage() {
           description="Consulta los detalles de la orden de mantenimiento."
           icon={<Wrench className="size-6 text-white" />}
           sections={detailSections}
-          onEdit={() => handleOpenEditDialog(selectedOrder)}
+          onEdit={
+            selectedOrder.estado === "CANCELADO"
+              ? undefined
+              : () => handleOpenEditDialog(selectedOrder)
+          }
         />
       )}
 
