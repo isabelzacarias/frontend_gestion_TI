@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd"
+import type { DropResult } from "@hello-pangea/dnd"
 import {
+  Ban,
   CalendarClock,
   CheckCircle2,
   CircleDot,
@@ -10,7 +13,6 @@ import {
   RotateCcw,
   Search,
   SquareKanban,
-  Trash2,
   User,
   Wallet,
   X,
@@ -115,8 +117,10 @@ interface ProjectsBoardProps {
   loading: boolean
   selectedId: number | null
   puedeEditar: boolean
+  pendingIds: number[]
   onOpen: (proyecto: Proyecto) => void
   onEdit: (proyecto: Proyecto) => void
+  onDragEnd: (result: DropResult) => void
 }
 
 function ProjectBoardCard({
@@ -140,7 +144,7 @@ function ProjectBoardCard({
       title="Doble clic para ver el detalle"
       onDoubleClick={() => onOpen(proyecto)}
       onKeyDown={(event) => {
-        if (event.key === "Enter" || event.key === " ") {
+        if (event.key === "Enter") {
           event.preventDefault()
           onOpen(proyecto)
         }
@@ -195,6 +199,7 @@ function ProjectBoardCard({
             type="button"
             variant="outline"
             size="sm"
+            onMouseDown={(event) => event.stopPropagation()}
             onClick={(event) => {
               event.stopPropagation()
               onEdit(proyecto)
@@ -216,8 +221,10 @@ function ProjectsBoard({
   loading,
   selectedId,
   puedeEditar,
+  pendingIds,
   onOpen,
   onEdit,
+  onDragEnd,
 }: ProjectsBoardProps) {
   if (loading) {
     return (
@@ -228,53 +235,89 @@ function ProjectsBoard({
   }
 
   return (
-    <div className="flex h-full min-h-0 gap-4 overflow-x-auto pb-2">
-      {ESTADOS_PROYECTO.map((estado) => {
-        const items = proyectos.filter((proyecto) => proyecto.estado === estado)
-        return (
-          <section
-            key={estado}
-            className="flex h-full w-[340px] shrink-0 flex-col rounded-2xl border border-border/70 bg-muted/20"
-          >
-            <header className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`size-2.5 rounded-full ${ESTADO_PROYECTO_DOT_CLASS[estado]}`}
-                />
-                <h3 className="text-sm font-semibold text-foreground">
-                  {ESTADO_PROYECTO_LABELS[estado]}
-                </h3>
-              </div>
-              <Badge
-                variant="secondary"
-                className="h-5 min-w-5 justify-center rounded-md px-1 text-[11px]"
-              >
-                {items.length}
-              </Badge>
-            </header>
-
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
-              {items.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-border bg-background/40 px-3 py-6 text-center text-xs text-muted-foreground">
-                  Sin proyectos
-                </p>
-              ) : (
-                items.map((proyecto) => (
-                  <ProjectBoardCard
-                    key={proyecto.id}
-                    proyecto={proyecto}
-                    selected={selectedId === proyecto.id}
-                    puedeEditar={puedeEditar}
-                    onOpen={onOpen}
-                    onEdit={onEdit}
+    <DragDropContext onDragEnd={onDragEnd}>
+      <div className="flex h-full min-h-0 gap-4 overflow-x-auto pb-2">
+        {ESTADOS_PROYECTO.map((estado) => {
+          const items = proyectos.filter((proyecto) => proyecto.estado === estado)
+          return (
+            <section
+              key={estado}
+              className="flex h-full w-[340px] shrink-0 flex-col rounded-2xl border border-border/70 bg-muted/20"
+            >
+              <header className="flex items-center justify-between gap-2 border-b border-border/70 px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`size-2.5 rounded-full ${ESTADO_PROYECTO_DOT_CLASS[estado]}`}
                   />
-                ))
-              )}
-            </div>
-          </section>
-        )
-      })}
-    </div>
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {ESTADO_PROYECTO_LABELS[estado]}
+                  </h3>
+                </div>
+                <Badge
+                  variant="secondary"
+                  className="h-5 min-w-5 justify-center rounded-md px-1 text-[11px]"
+                >
+                  {items.length}
+                </Badge>
+              </header>
+
+              <Droppable droppableId={estado}>
+                {(dropProvided, dropSnapshot) => (
+                  <div
+                    ref={dropProvided.innerRef}
+                    {...dropProvided.droppableProps}
+                    className={`min-h-0 flex-1 space-y-3 overflow-y-auto p-3 transition-colors ${
+                      dropSnapshot.isDraggingOver ? "bg-primary/[0.06]" : ""
+                    }`}
+                  >
+                    {items.map((proyecto, index) => (
+                      <Draggable
+                        key={proyecto.id}
+                        draggableId={String(proyecto.id)}
+                        index={index}
+                        isDragDisabled={
+                          !puedeEditar || pendingIds.includes(proyecto.id)
+                        }
+                      >
+                        {(dragProvided, dragSnapshot) => (
+                          <div
+                            ref={dragProvided.innerRef}
+                            {...dragProvided.draggableProps}
+                            {...dragProvided.dragHandleProps}
+                            style={dragProvided.draggableProps.style}
+                            className={`rounded-2xl outline-none ${
+                              dragSnapshot.isDragging
+                                ? "ring-2 ring-primary/40"
+                                : ""
+                            }`}
+                          >
+                            <ProjectBoardCard
+                              proyecto={proyecto}
+                              selected={selectedId === proyecto.id}
+                              puedeEditar={puedeEditar}
+                              onOpen={onOpen}
+                              onEdit={onEdit}
+                            />
+                          </div>
+                        )}
+                      </Draggable>
+                    ))}
+
+                    {dropProvided.placeholder}
+
+                    {items.length === 0 ? (
+                      <p className="rounded-xl border border-dashed border-border bg-background/40 px-3 py-6 text-center text-xs text-muted-foreground">
+                        Sin proyectos
+                      </p>
+                    ) : null}
+                  </div>
+                )}
+              </Droppable>
+            </section>
+          )
+        })}
+      </div>
+    </DragDropContext>
   )
 }
 
@@ -308,11 +351,13 @@ function ProjectsPage() {
 
   const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null)
   const [isDetailOpen, setIsDetailOpen] = useState(false)
+  const [detalleReloadToken, setDetalleReloadToken] = useState(0)
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingProject, setEditingProject] = useState<Proyecto | null>(null)
   const [draft, setDraft] = useState<ProjectFormDraft>(createEmptyDraft())
   const [isSaving, setIsSaving] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<Proyecto | null>(null)
+  const [pendingIds, setPendingIds] = useState<number[]>([])
 
   const [puedeCrear, setPuedeCrear] = useState(true)
   const [puedeEditar, setPuedeEditar] = useState(true)
@@ -485,6 +530,11 @@ function ProjectsPage() {
     })
   }, [proyectos, debouncedSearch, facetSelecciones])
 
+  const proyectosActivosTablero = useMemo(
+    () => filteredProyectos.filter((proyecto) => proyecto.activo),
+    [filteredProyectos],
+  )
+
   const hayFiltros =
     search.trim() !== "" ||
     Object.values(facetSelecciones).some((values) => values.length > 0)
@@ -641,7 +691,7 @@ function ProjectsPage() {
       setEditingProject(null)
       setIsDetailOpen(false)
       setSelectedProjectId(null)
-      toast.success("Proyecto dado de baja correctamente.")
+      toast.success("Proyecto desactivado correctamente.")
       recargar()
     } catch (err) {
       if (err instanceof ProyectoApiError && err.status === 403) {
@@ -653,13 +703,20 @@ function ProjectsPage() {
     }
   }
 
-  const handleReactivar = async (proyecto: Proyecto) => {
+  const handleReactivar = async (
+    proyecto: Proyecto,
+    desdeDetalle = false,
+  ) => {
     setReactivandoId(proyecto.id)
     try {
       await actualizarProyecto(proyecto.id, { activo: true })
       toast.success("Proyecto reactivado correctamente.")
-      setIsDetailOpen(false)
-      setSelectedProjectId(null)
+      if (desdeDetalle) {
+        setDetalleReloadToken((token) => token + 1)
+      } else {
+        setIsDetailOpen(false)
+        setSelectedProjectId(null)
+      }
       recargar()
     } catch (err) {
       if (err instanceof ProyectoApiError && err.status === 403) {
@@ -673,10 +730,72 @@ function ProjectsPage() {
 
   const handleDetailEdit = (proyecto: Proyecto) => {
     if (!proyecto.activo) {
-      void handleReactivar(proyecto)
+      void handleReactivar(proyecto, true)
       return
     }
     abrirEditar(proyecto)
+  }
+
+  const handleReactivarPorId = (id: number) => {
+    const proyecto = proyectos.find((item) => item.id === id)
+    if (proyecto) void handleReactivar(proyecto, true)
+  }
+
+  async function handleDragEnd(result: DropResult) {
+    const { draggableId, source, destination } = result
+    if (!destination) return
+
+    const origen = source.droppableId as EstadoProyecto
+    const destino = destination.droppableId as EstadoProyecto
+    if (
+      !ESTADOS_PROYECTO.includes(origen) ||
+      !ESTADOS_PROYECTO.includes(destino)
+    ) {
+      return
+    }
+
+    const id = Number(draggableId)
+    if (!Number.isInteger(id) || pendingIds.includes(id)) return
+    if (origen === destino && source.index === destination.index) return
+
+    const proyecto = proyectos.find((item) => item.id === id)
+    if (!proyecto) return
+
+    if (!proyecto.activo) {
+      toast.error("Reactiva el proyecto para cambiar su estado.")
+      return
+    }
+
+    if (!estadosProyectoPermitidos(proyecto.estado).includes(destino)) {
+      toast.error(
+        `No se puede mover de ${ESTADO_PROYECTO_LABELS[proyecto.estado]} a ${ESTADO_PROYECTO_LABELS[destino]}.`,
+      )
+      return
+    }
+
+    const anterior = proyectos
+    setProyectos((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, estado: destino } : item,
+      ),
+    )
+    setPendingIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
+
+    try {
+      const actualizado = await actualizarProyecto(id, { estado: destino })
+      setProyectos((prev) =>
+        prev.map((item) => (item.id === id ? actualizado : item)),
+      )
+      toast.success("Estado del proyecto actualizado correctamente.")
+    } catch (err) {
+      setProyectos(anterior)
+      if (err instanceof ProyectoApiError && err.status === 403) {
+        setPuedeEditar(false)
+      }
+      toast.error(mensajeProyectoError(err))
+    } finally {
+      setPendingIds((prev) => prev.filter((pendingId) => pendingId !== id))
+    }
   }
 
   const columns: DataTableColumn<Proyecto>[] = [
@@ -764,40 +883,24 @@ function ProjectsPage() {
           onDoubleClick={(event) => event.stopPropagation()}
         >
           {proyecto.activo ? (
-            <>
-              {puedeEditar && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-8 rounded-xl px-2.5 text-[11px] font-semibold"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    abrirEditar(proyecto)
-                  }}
-                >
-                  <Pencil aria-hidden="true" className="size-3.5" />
-                  Editar
-                </Button>
-              )}
-              {puedeEliminar && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  title="Dar de baja"
-                  aria-label={`Dar de baja ${proyecto.nombre}`}
-                  disabled={isSaving}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    setDeleteTarget(proyecto)
-                  }}
-                  className="h-8 rounded-xl px-2.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400"
-                >
-                  <Trash2 aria-hidden="true" className="size-3.5" />
-                </Button>
-              )}
-            </>
+            puedeEliminar && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                title="Desactivar proyecto"
+                aria-label={`Desactivar ${proyecto.nombre}`}
+                disabled={isSaving}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  setDeleteTarget(proyecto)
+                }}
+                className="h-8 rounded-xl px-2.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400"
+              >
+                <Ban aria-hidden="true" className="size-3.5" />
+                Desactivar
+              </Button>
+            )
           ) : (
             puedeEditar && (
               <Button
@@ -956,12 +1059,14 @@ function ProjectsPage() {
             className="m-0 min-h-0 flex-1 overflow-hidden"
           >
             <ProjectsBoard
-              proyectos={filteredProyectos}
+              proyectos={proyectosActivosTablero}
               loading={loading}
               selectedId={selectedProjectId}
               puedeEditar={puedeEditar}
+              pendingIds={pendingIds}
               onOpen={abrirDetalle}
               onEdit={abrirEditar}
+              onDragEnd={handleDragEnd}
             />
           </TabsContent>
         </>
@@ -974,6 +1079,8 @@ function ProjectsPage() {
         puedeEditar={puedeEditar}
         onOpenChange={setIsDetailOpen}
         onEdit={handleDetailEdit}
+        onReactivar={handleReactivarPorId}
+        reloadToken={detalleReloadToken}
         onProjectChanged={recargar}
       />
 
@@ -1004,10 +1111,10 @@ function ProjectsPage() {
 
       <ConfirmDeleteDialog
         open={deleteTarget !== null}
-        title="Dar de baja el proyecto"
+        title="Desactivar proyecto"
         itemName={deleteTarget?.nombre ?? "este proyecto"}
-        description="El proyecto se dará de baja. Sus tareas, horas, hitos, miembros y adjuntos no se borran. Esta acción se puede revertir reactivándolo."
-        confirmLabel="Dar de Baja"
+        description="El proyecto pasará a estado inactivo. Sus tareas, horas, hitos, miembros y adjuntos no se borran. Podrás reactivarlo más adelante."
+        confirmLabel="Desactivar"
         onConfirm={() => void handleDelete()}
         onCancel={() => setDeleteTarget(null)}
       />

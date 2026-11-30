@@ -42,6 +42,8 @@ interface ProjectDetailDialogProps {
   puedeEditar: boolean
   onOpenChange: (open: boolean) => void
   onEdit: (proyecto: Proyecto) => void
+  onReactivar: (proyectoId: number) => void
+  reloadToken?: number
   onProjectChanged: () => void
 }
 
@@ -52,6 +54,8 @@ export function ProjectDetailDialog({
   puedeEditar,
   onOpenChange,
   onEdit,
+  onReactivar,
+  reloadToken = 0,
   onProjectChanged,
 }: ProjectDetailDialogProps) {
   const [proyecto, setProyecto] = useState<ProyectoDetalle | null>(null)
@@ -85,7 +89,7 @@ export function ProjectDetailDialog({
     return () => {
       cancelado = true
     }
-  }, [open, proyectoId, reloadKey])
+  }, [open, proyectoId, reloadKey, reloadToken])
 
   const refrescar = () => {
     setReloadKey((key) => key + 1)
@@ -132,12 +136,15 @@ export function ProjectDetailDialog({
             <p className="text-sm text-destructive">{error}</p>
             <Button
               type="button"
-              variant="outline"
               size="sm"
-              onClick={() => setReloadKey((key) => key + 1)}
-              className="h-9 rounded-xl px-3 text-xs font-semibold"
+              disabled={proyectoId === null}
+              onClick={() => {
+                if (proyectoId !== null) onReactivar(proyectoId)
+              }}
+              className="h-9 rounded-xl bg-[linear-gradient(135deg,var(--primary-600),var(--primary-500))] px-3 text-xs font-semibold text-white shadow-[0_12px_24px_rgba(109,40,217,0.28)] hover:brightness-110"
             >
-              Reintentar
+              <RotateCcw aria-hidden="true" className="size-3.5" />
+              Reactivar
             </Button>
           </div>
         ) : proyecto ? (
